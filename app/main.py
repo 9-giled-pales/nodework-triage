@@ -81,7 +81,7 @@ def draft_proposal(goal: str) -> tuple[str, str]:
     if os.getenv("GEMINI_API_KEY"):
         from google import genai
         client = genai.Client()
-        resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        resp = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
         return resp.text, "gemini"
 
     return "Received! We will review your workflow shortly.", "none"
