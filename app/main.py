@@ -63,18 +63,31 @@ class LeadRequest(BaseModel):
     workflow_goal: str = Field(min_length=10, max_length=1500)
 
 
+TEASER_INSTRUCTIONS = """You are the triage agent for Nodework, a one-person automation shop in Camarillo. A potential client just submitted the form on nodework.org. Write a teaser response, at most 130 words, in exactly this shape:
+Line 1: name the client's likely leak in one sentence, using their own numbers when given.
+Then "What we would put in place:" followed by 3 short bullets naming capabilities and outcomes only.
+Then one outcome line: an estimated range of money or hours recovered per month, labeled as an estimate.
+Final line: invite them to a short call to get the full plan.
+Hard rules: no step-by-step instructions, no tool settings, no implementation details, nothing a DIYer could follow to do it themselves. Confident, plain, no hype.
+Client goal: """
+
+
 def draft_proposal(goal: str) -> tuple[str, str]:
-    prompt = f"You are an automation architect at Nodework (nodework.org). Write a concise 3-bullet automation blueprint and estimated weekly hours saved for this client goal: {goal}"
+    prompt = TEASER_INSTRUCTIONS + goal
     if os.getenv("ANTHROPIC_API_KEY"):
         try:
             import anthropic
             client = anthropic.Anthropic()
             msg = client.messages.create(
-                model="claude-sonnet-4-6",
-                max_tokens=300,
+                model="claude-haiku-5-5",
+                max_tokens=400,
+                thinking={"type": "disabled"},
                 messages=[{"role": "user", "content": prompt}]
             )
-            return msg.content[0].text, "anthropic"
+            text = "".join(b.text for b in msg.content if b.type == "text")
+            if text:
+                return text, "anthropic"
+            raise RuntimeError("empty text from Anthropic")
         except Exception as e:
             print(f"Anthropic fallback triggered: {e}")
 

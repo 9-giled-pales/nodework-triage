@@ -26,17 +26,25 @@ def init_db():
         conn.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS provider TEXT")
 
 def draft_proposal(goal: str) -> tuple[str, str]:
-    prompt = f"You are an automation architect at Nodework (nodework.org). Write a concise 3-bullet automation blueprint and estimated weekly hours saved for this client goal: {goal}"
+    prompt = (
+        "You are the triage agent for Nodework, a one-person automation shop in Camarillo. "
+        "Write a teaser response, at most 130 words: one line naming the client's likely leak "
+        "in their own numbers; then 'What we would put in place:' with 3 short bullets naming "
+        "capabilities and outcomes only; then one estimated outcome line (a monthly range, "
+        "labeled an estimate); final line invites a short call for the full plan. No step-by-step "
+        "instructions, no tool settings, no implementation details. Client goal: " + goal
+    )
     if os.getenv("ANTHROPIC_API_KEY"):
         try:
             import anthropic
             client = anthropic.Anthropic()
             msg = client.messages.create(
-                model="claude-sonnet-4-6",
-                max_tokens=300,
+                model="claude-haiku-5-5",
+                max_tokens=400,
+                thinking={"type": "disabled"},
                 messages=[{"role": "user", "content": prompt}]
             )
-            return msg.content[0].text, "anthropic"
+            return "".join(b.text for b in msg.content if b.type == "text"), "anthropic"
         except Exception as e:
             print(f"Anthropic skipped ({e}), falling back to Gemini...")
 
