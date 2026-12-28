@@ -100,6 +100,45 @@ def draft_proposal(goal: str) -> tuple[str, str]:
     return "Received! We will review your workflow shortly.", "none"
 
 
+def _stream_teaser(goal: str):
+    prompt = TEASER_INSTRUCTIONS + goal
+    if os.getenv("ANTHROPIC_API_KEY"):
+        try:
+            import anthropic
+            client = anthropic.Anthropic()
+            with client.messages.stream(
+                model="claude-haiku-5-5",
+                max_tokens=400,
+                thinking={"type": "disabled"},
+                messages=[{"role": "user", "content": prompt}],
+            ) as stream:
+                for text in stream.text_stream:
+                    yield text
+            return
+        except Exception as e:
+            print(f"Anthropic stream fallback triggered: {e}")
+    text, _provider = draft_proposal(goal)
+    yield text
+
+
+@app.post("/triage/stream")
+def submit_lead_stream(lead: LeadRequest, request: Request):
+    if _rate_limited(_client_ip(request)):
+        return JSONResponse(
+            status_code=429,
+            content={"received": False, "detail": "Too many requests - please try again later."},
+        )
+    print(json.dumps({
+        "lead_received": True,
+        "name": lead.name,
+        "email": lead.email,
+        "workflow_goal": lead.workflow_goal,
+        "via": "stream",
+    }), flush=True)
+    from fastapi.responses import StreamingResponse
+    return StreamingResponse(_stream_teaser(lead.workflow_goal), media_type="text/plain")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "nodework-triage"}
