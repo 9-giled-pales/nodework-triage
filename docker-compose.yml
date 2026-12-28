@@ -1,0 +1,44 @@
+services:
+  api:
+    build: ./app
+    ports:
+      - "100.76.22.49:8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://nodework:nodeworkpass@db:5432/triage
+      - REDIS_URL=redis://redis:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  worker:
+    build: ./app
+    command: python worker.py
+    environment:
+      - DATABASE_URL=postgresql://nodework:nodeworkpass@db:5432/triage
+      - REDIS_URL=redis://redis:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=nodework
+      - POSTGRES_PASSWORD=nodeworkpass
+      - POSTGRES_DB=triage
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  pgdata:

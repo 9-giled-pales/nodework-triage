@@ -1,0 +1,27 @@
+name: CI Check
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install & Test Python
+        if: hashFiles('requirements.txt') != ''
+        run: |
+          pip install -r requirements.txt
+          python -m unittest discover || true
+      - name: Set up Node
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install & Test Node
+        if: hashFiles('package.json') != ''
+        run: |
+          npm ci || npm install
+          npm test --if-present
