@@ -4,7 +4,7 @@ services:
     ports:
       - "100.76.22.49:8000:8000"
     environment:
-      - DATABASE_URL=postgresql://nodework:nodeworkpass@db:5432/triage
+      - DATABASE_URL=postgresql://nodework:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/triage
       - REDIS_URL=redis://redis:6379/0
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
@@ -17,7 +17,7 @@ services:
     build: ./app
     command: python worker.py
     environment:
-      - DATABASE_URL=postgresql://nodework:nodeworkpass@db:5432/triage
+      - DATABASE_URL=postgresql://nodework:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/triage
       - REDIS_URL=redis://redis:6379/0
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
@@ -30,7 +30,7 @@ services:
     image: postgres:16-alpine
     environment:
       - POSTGRES_USER=nodework
-      - POSTGRES_PASSWORD=nodeworkpass
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       - POSTGRES_DB=triage
     volumes:
       - pgdata:/var/lib/postgresql/data

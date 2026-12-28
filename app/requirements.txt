@@ -4,4 +4,5 @@ redis
 psycopg[binary]
 google-genai
 pydantic
+email-validator
 anthropic
